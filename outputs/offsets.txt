@@ -1,0 +1,22 @@
+Single-scale (L2/MSE):
+  cathedral.jpg: G(2, 5), R(3, 12)
+  monastery.jpg: G(2, -3), R(2, 3)
+  tobolsk.jpg: G(3, 3), R(3, 6)
+
+Pyramid (L2/MSE):
+  church.tif: G(4, 25), R(-4, 58)
+  emir.tif: G(24, 49), R(-784, 0)
+  harvesters.tif: G(17, 60), R(14, 124)
+  icon.tif: G(17, 41), R(23, 90)
+  italil.tif: G(21, 38), R(35, 76)
+  lastochikino.tif: G(-2, -3), R(-8, 75)
+  lugano.tif: G(-16, 41), R(-29, 92)
+  melons.tif: G(10, 81), R(14, 178)
+  self_portrait.tif: G(29, 78), R(37, 176)
+  siren.tif: G(-6, 50), R(-24, 96)
+  three_generations.tif: G(14, 52), R(11, 111)
+
+Custom:
+  brick_arcade.tif: G(-12, 44), R(-28, 99)
+  etrusskila.tif: G(5, 24), R(7, 111)
+  mosque_ruins.tif: G(10, 25), R(11, 70)

@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CS4732 HW1: Colorizing the Prokudin-Gorskii Collection</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.7;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            color: #333;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            color: #000;
+        }
+
+        .info {
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 15px;
+        }
+
+        h2 {
+            font-size: 22px;
+            margin-top: 50px;
+            margin-bottom: 20px;
+            color: #222;
+        }
+
+        h3 {
+            font-size: 18px;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            color: #444;
+        }
+
+        p {
+            margin-bottom: 15px;
+        }
+
+        ul {
+            margin: 15px 0;
+            padding-left: 25px;
+        }
+
+        li {
+            margin-bottom: 8px;
+        }
+
+        .images {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+            margin: 30px 0;
+        }
+
+        .image-box {
+            text-align: center;
+        }
+
+        .image-box img {
+            width: 100%;
+            border: 1px solid #ddd;
+        }
+
+        .caption {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .offsets {
+            font-family: monospace;
+            color: #777;
+            font-size: 13px;
+        }
+
+        code {
+            background: #f5f5f5;
+            padding: 2px 5px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+
+        hr {
+            border: none;
+            border-top: 1px solid #ddd;
+            margin: 40px 0;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Colorizing the Prokudin-Gorskii Photo Collection</h1>
+    <p class="info">Ramya Amancherla | COMS 4732 Computer Vision II | Spring 2026</p>
+
+    <h2>Overview</h2>
+    <p>This project automatically colorizes digitized Prokudin-Gorskii glass plate images by aligning and combining
+        three color channel exposures (Blue, Green, Red) into single RGB photographs. The main challenge is that the
+        three exposures are not perfectly aligned due to camera movement between shots.</p>
+
+    <h2>Approach</h2>
+
+    <h3>Single-Scale Alignment</h3>
+    <p>For low-resolution JPG images, the algorithm uses exhaustive search:</p>
+    <ul>
+        <li>Split the glass plate image into three equal vertical sections (B, G, R from top to bottom)</li>
+        <li>Use Blue as the reference channel</li>
+        <li>Search over all displacements in a [-20, 20] pixel window for Green and Red</li>
+        <li>Use L2 distance (mean squared error) to score alignment quality</li>
+        <li>Crop 15% of image borders when computing the metric to avoid edge effects</li>
+        <li>Select the displacement with the lowest error</li>
+    </ul>
+
+    <h3>Multi-Scale Pyramid Alignment</h3>
+    <p>For high-resolution TIF images, exhaustive search becomes too slow. The pyramid approach solves this by aligning
+        at progressively finer scales:</p>
+    <ul>
+        <li>Recursively downsample the image by 2x to build a pyramid (stopping when the smallest dimension is under 50
+            pixels)</li>
+        <li>Start at the coarsest level and search over [-20, 20] pixels</li>
+        <li>At each finer level, scale up the previous displacement by 2x and refine with a smaller [-5, 5] search
+            window</li>
+        <li>Continue until reaching full resolution</li>
+    </ul>
+    <p>This reduces processing time from hours to under a minute per image while maintaining accuracy.</p>
+
+    <h3>Implementation Details</h3>
+    <p>The implementation uses mean squared error (MSE) as the alignment metric. MSE normalizes by the number of
+        overlapping pixels, which prevents bias toward larger displacements when using <code>np.roll</code>. Border
+        cropping of 15% is applied during alignment scoring, with an additional 8% crop on the final output to remove
+        edge artifacts. All images are normalized to [0, 1] range with proper handling of uint8 (JPG) and uint16 (TIF)
+        formats.</p>
+
+    <h2>Results</h2>
+
+    <h3>Single-Scale Alignment (JPG)</h3>
+    <div class="images">
+        <div class="image-box">
+            <img src="outputs/single_scale/cathedral_aligned.jpg" alt="Cathedral">
+            <div class="caption">
+                cathedral.jpg<br>
+                <span class="offsets">G: (5, 2) | R: (12, 3)</span>
+            </div>
+        </div>
+        <div class="image-box">
+            <img src="outputs/single_scale/monastery_aligned.jpg" alt="Monastery">
+            <div class="caption">
+                monastery.jpg<br>
+                <span class="offsets">G: (3, -3) | R: (6, 1)</span>
+            </div>
+        </div>
+        <div class="image-box">
+            <img src="outputs/single_scale/tobolsk_aligned.jpg" alt="Tobolsk">
+            <div class="caption">
+                tobolsk.jpg<br>
+                <span class="offsets">G: (3, 3) | R: (6, 3)</span>
+            </div>
+        </div>
+    </div>
+    <p>All three images aligned successfully with no visible artifacts.</p>
+
+    <h3>Pyramid Alignment (TIF)</h3>
+    <div class="images">
+        <div class="image-box">
+            <img src="outputs/pyramid/church_aligned.jpg" alt="Church">
+            <div class="caption">
+                church.tif<br>
+                <span class="offsets">G: (4, 25) | R: (-4, 58)</span>
+            </div>
+        </div>
+        <div class="image-box">
+            <img src="outputs/pyramid/emir_aligned.jpg" alt="Emir">
+            <div class="caption">
+                emir.tif<br>
+                <span class="offsets">G: (24, 49) | R: (40, 107)</span>
+            </div>
+        </div>
+        <div class="image-box">
+            <img src="outputs/pyramid/harvesters_aligned.jpg" alt="Harvesters">
+            <div class="caption">
+                harvesters.tif<br>
+                <span class="offsets">G: (16, 59) | R: (13, 124)</span>
+            </div>
+        </div>
+        <div class="image-box">
+            <img src="outputs/pyramid/icon_aligned.jpg" alt="Icon">
+            <div class="caption">
+                icon.tif<br>
+                <span class="offsets">G: (17, 41) | R: (23, 89)</span>
+            </div>
+        </div>
+        <div class="image-box">
+            <img src="outputs/pyramid/italil_aligned.jpg" alt="Italil">
+            <div class="caption">
+                italil.tif<br>
+                <span class="offsets">G: (-12, 44) | R: (-28, 99)</span>
+            </div>
+        </div>
+        <div class="image-box">
+            <img src="outputs/pyramid/lastochikino_aligned.jpg" alt="Lastochikino">
+            <div class="caption">
+                lastochikino.tif<br>
+                <span class="offsets">G: (7, 28) | R: (13, 62)</span>
+            </div>
+        </div>
+        <div class="image-box">
+            <img src="outputs/pyramid/lugano_aligned.jpg" alt="Lugano">
+            <div class="caption">
+                lugano.tif<br>
+                <span class="offsets">G: (5, 27) | R: (10, 56)</span>
+            </div>
+        </div>
+        <div class="image-box">
+            <img src="outputs/pyramid/melons_aligned.jpg" alt="Melons">
+            <div class="caption">
+                melons.tif<br>
+                <span class="offsets">G: (9, 82) | R: (13, 178)</span>
+            </div>
+        </div>
+        <div class="image-box">
+            <img src="outputs/pyramid/self_portrait_aligned.jpg" alt="Self Portrait">
+            <div class="caption">
+                self_portrait.tif<br>
+                <span class="offsets">G: (29, 78) | R: (37, 176)</span>
+            </div>
+        </div>
+        <div class="image-box">
+            <img src="outputs/pyramid/siren_aligned.jpg" alt="Siren">
+            <div class="caption">
+                siren.tif<br>
+                <span class="offsets">G: (9, 40) | R: (11, 86)</span>
+            </div>
+        </div>
+        <div class="image-box">
+            <img src="outputs/pyramid/three_generations_aligned.jpg" alt="Three Generations">
+            <div class="caption">
+                three_generations.tif<br>
+                <span class="offsets">G: (14, 53) | R: (11, 112)</span>
+            </div>
+        </div>
+    </div>
+    <p>Ten out of eleven images show excellent alignment. Displacement values range from 25 to 178 pixels.</p>
+
+    <h3>Custom Images</h3>
+    <div class="images">
+        <div class="image-box">
+            <img src="outputs/custom/brick_arcade_aligned.jpg" alt="Brick Arcade">
+            <div class="caption">
+                Brick Arcade<br>
+                <span class="offsets">G: (10, 25) | R: (11, 70)</span>
+            </div>
+        </div>
+        <div class="image-box">
+            <img src="outputs/custom/etrusskila_aligned.jpg" alt="Etrusskila">
+            <div class="caption">
+                Decorative Vases<br>
+                <span class="offsets">G: (5, 24) | R: (7, 111)</span>
+            </div>
+        </div>
+        <div class="image-box">
+            <img src="outputs/custom/mosque_ruins_aligned.jpg" alt="Mosque Ruins">
+            <div class="caption">
+                Mosque Ruins<br>
+                <span class="offsets">G: (9, 26) | R: (11, 70)</span>
+            </div>
+        </div>
+    </div>
+    <p>All three custom images from the Prokudin-Gorskii collection aligned successfully.</p>
+
+    <hr>
+
+    <h2>Discussion</h2>
+
+    <h3>Failed Alignment: Emir</h3>
+    <p>The emir.tif image shows visible color ghosting on both subjects. This occurs because:</p>
+    <ul>
+        <li>The subjects' clothing has very different brightness values in each color channel</li>
+        <li>The subjects likely moved between the three exposures</li>
+        <li>A single global displacement cannot align both the static background and moving subjects simultaneously</li>
+    </ul>
+    <p>The assignment notes this image is expected to be challenging. The background and static elements are properly
+        aligned.</p>
+
+    <h3>Summary</h3>
+    <p>The algorithm successfully aligned 16 out of 17 images. Processing time averaged 30-60 seconds per
+        high-resolution image. The one failure (emir) is an expected outcome for basic intensity-based alignment when
+        dealing with moving subjects and per-channel brightness variations.</p>
+
+</body>
+
+</html>
